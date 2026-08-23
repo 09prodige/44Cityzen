@@ -23,21 +23,37 @@ const ProtectedRoute = ({ user, children }) => {
 };
 
 export default function App() {
-  const [user, setUser] = useState(null);
+  // 1. Restauration de session persistante via localStorage
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('44cityzen_user');
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
-  const [showSplash, setShowSplash] = useState(true);
+
+  // 2. Affichage du splash screen une seule fois par session de navigation
+  const [showSplash, setShowSplash] = useState(() => {
+    const hasSeenSplash = sessionStorage.getItem('44cityzen_splash_shown');
+    return !hasSeenSplash;
+  });
 
   useEffect(() => {
-    // Le splash screen dure 1.2 seconde au lancement
-    const timer = setTimeout(() => {
-      setShowSplash(false);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
+    if (showSplash) {
+      sessionStorage.setItem('44cityzen_splash_shown', 'true');
+      const timer = setTimeout(() => {
+        setShowSplash(false);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [showSplash]);
 
   const handleLogin = (userData) => {
     setUser(userData);
-    // On simule que l'utilisateur doit faire son onboarding s'il n'a pas de profil
+    localStorage.setItem('44cityzen_user', JSON.stringify(userData));
     if (!userData.portrait_psy) {
       setNeedsOnboarding(true);
     }
@@ -45,20 +61,23 @@ export default function App() {
 
   const handleLogout = () => {
     setUser(null);
+    localStorage.removeItem('44cityzen_user');
   };
 
   const handleUpdateUser = (updatedUserData) => {
     setUser(updatedUserData);
+    localStorage.setItem('44cityzen_user', JSON.stringify(updatedUserData));
   };
 
   const handleOnboardingComplete = (updatedProfile) => {
     setUser(updatedProfile);
+    localStorage.setItem('44cityzen_user', JSON.stringify(updatedProfile));
     setNeedsOnboarding(false);
   };
 
   return (
     <ProgrammeProvider user={user}>
-      {/* Splash Screen (Affiché uniquement 1.5s au chargement initial) */}
+      {/* Splash Screen (Affiché une seule fois au tout premier chargement) */}
       {showSplash && (
         <div className="splash-screen">
           <img src="/logo (2).png" alt="44Cityzen Logo" className="splash-logo" />
