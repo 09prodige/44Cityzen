@@ -1,0 +1,19 @@
+{
+  "ridge": {
+    "mae": 0.3834575839740972,
+    "rmse": 0.4744114696495656,
+    "r2": 0.7805493508864367
+  },
+  "mlp": {
+    "mae": 0.387010796106358,
+    "rmse": 0.4787353940688432,
+    "r2": 0.776530846686964
+  },
+  "dataset": {
+    "n_real_offers": 367,
+    "n_interactions": 8000,
+    "train_size": 5600,
+    "test_size": 2400,
+    "note": "Interactions synth\u00e9tiques g\u00e9n\u00e9r\u00e9es depuis 369 offres r\u00e9elles"
+  }
+}

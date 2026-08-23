@@ -1,0 +1,486 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  /* Typographie */
+  --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  /* Couleurs Fond & Surfaces (Light Mode Premium) */
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-subtle: #F1F5F9;
+  --bg-card: #FFFFFF;
+  
+  /* Couleurs Textes (Contraste Optimal) */
+  --text-main: #0F172A;        /* Slate 900 */
+  --text-secondary: #334155;   /* Slate 700 */
+  --text-muted: #64748B;       /* Slate 500 */
+  --text-light: #0F172A;       /* Rétro-compatibilité */
+  --text-on-accent: #FFFFFF;
+  
+  /* Identité Visuelle FC Nantes & Métropole */
+  --mint: #008A3B;             /* Vert FC Nantes Officiel */
+  --mint-light: #EBF8F0;
+  --mint-dark: #00682C;
+  --mint-gradient: linear-gradient(135deg, #00B14F 0%, #008A3B 100%);
+  --mint-glow: rgba(0, 138, 59, 0.25);
+  
+  --yellow-nantes: #FFD100;    /* Jaune FC Nantes */
+  --yellow-light: #FFFBE6;
+  --yellow-gradient: linear-gradient(135deg, #FFE033 0%, #FFD100 100%);
+  --yellow-glow: rgba(255, 209, 0, 0.35);
+  
+  --nantes-gradient: linear-gradient(135deg, #FFD100 0%, #008A3B 100%);
+  --hero-gradient: linear-gradient(135deg, #003819 0%, #00682C 50%, #008A3B 100%);
+  
+  /* Bordures & Séparateurs */
+  --border-light: #E2E8F0;
+  --border-medium: #CBD5E1;
+  --border-dark: #E2E8F0;      /* Rétro-compatibilité */
+  --border-focus: #008A3B;
+  
+  /* Rayons de courbure */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+  
+  /* Ombres Douces Multi-couches */
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 20px -4px rgba(15, 23, 42, 0.08), 0 3px 8px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 16px 32px -8px rgba(15, 23, 42, 0.10), 0 6px 14px -3px rgba(15, 23, 42, 0.05);
+  --shadow-mint: 0 10px 25px -5px rgba(0, 138, 59, 0.25);
+  --shadow-soft: 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+}
+
+/* ─── RESET & BASE ────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  color: var(--text-main);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+p, span, label, input, button, textarea, select {
+  font-family: var(--font-body);
+}
+
+/* ─── FORM ELEMENTS & NATIVE FIXES ────────────────────────────────────────── */
+select, input, textarea {
+  color: var(--text-main) !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+select:focus, input:focus, textarea:focus {
+  border-color: var(--mint);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--mint-glow);
+}
+
+option {
+  color: #0F172A !important;
+  background-color: #FFFFFF !important;
+  padding: 10px;
+}
+
+/* ─── GLASSMORPHISM UTILITIES ─────────────────────────────────────────────── */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: var(--shadow-md);
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-light);
+}
+
+/* ─── BOUTONS MODERNES ────────────────────────────────────────────────────── */
+.btn-primary, .btn-mint-primary {
+  background: var(--mint-gradient);
+  color: #FFFFFF !important;
+  border: none;
+  padding: 12px 24px;
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--shadow-mint);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-decoration: none;
+}
+
+.btn-primary:hover, .btn-mint-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -4px rgba(0, 138, 59, 0.4);
+  filter: brightness(1.05);
+}
+
+.btn-primary:active, .btn-mint-primary:active {
+  transform: translateY(0);
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-medium);
+  padding: 12px 24px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--shadow-xs);
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.btn-secondary:hover {
+  background: var(--bg-surface-subtle);
+  border-color: var(--text-muted);
+  transform: translateY(-1px);
+}
+
+.btn-yellow {
+  background: var(--yellow-gradient);
+  color: #0F172A !important;
+  border: none;
+  padding: 12px 24px;
+  border-radius: var(--radius-full);
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 20px rgba(255, 209, 0, 0.4);
+  transition: all 0.2s ease;
+}
+
+.btn-yellow:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(255, 209, 0, 0.55);
+}
+
+/* ─── BADGES ──────────────────────────────────────────────────────────────── */
+.badge-pill {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.2;
+}
+
+.badge-mint {
+  background-color: var(--mint-light);
+  color: var(--mint);
+  border: 1px solid rgba(0, 138, 59, 0.2);
+}
+
+.badge-match {
+  background: var(--yellow-gradient);
+  color: #0F172A;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(255, 209, 0, 0.3);
+}
+
+.badge-free {
+  background-color: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #86EFAC;
+}
+
+/* ─── CARDS & GRIDS ───────────────────────────────────────────────────────── */
+.hub-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.hover-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.hover-card:hover, .hover-scale:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: rgba(0, 138, 59, 0.3);
+}
+
+/* ─── SHIMMER & SKELETON ─────────────────────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    #F1F5F9 25%,
+    #E2E8F0 50%,
+    #F1F5F9 75%
+  );
+  background-size: 600px 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-md);
+}
+
+/* ─── TYPING DOTS (CHAT) ─────────────────────────────────────────────────── */
+@keyframes typing-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40%           { transform: scale(1);   opacity: 1;   }
+}
+
+.typing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--mint);
+  animation: typing-bounce 1.2s ease-in-out infinite;
+}
+
+/* ─── SPLASH SCREEN OVERLAY ───────────────────────────────────────────────── */
+@keyframes pulseLogo {
+  0% { transform: scale(0.98); opacity: 0.8; filter: drop-shadow(0 0 10px rgba(0, 138, 59, 0.2)); }
+  50% { transform: scale(1.04); opacity: 1; filter: drop-shadow(0 0 25px rgba(0, 138, 59, 0.5)); }
+  100% { transform: scale(0.98); opacity: 0.8; filter: drop-shadow(0 0 10px rgba(0, 138, 59, 0.2)); }
+}
+
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  background-color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  transition: opacity 0.4s ease-out;
+}
+
+.splash-logo {
+  width: 140px;
+  height: auto;
+  animation: pulseLogo 2s infinite ease-in-out;
+  margin-bottom: 20px;
+}
+
+.splash-text {
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* ─── MODALS ──────────────────────────────────────────────────────────────── */
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.96) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.modal-content {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+  animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ─── LAYOUT STRUCTURE ────────────────────────────────────────────────────── */
+.layout-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: var(--bg-app);
+  padding-bottom: 80px;
+}
+
+.layout-main-wrapper {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.layout-sidebar {
+  display: none;
+}
+
+.layout-main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 16px;
+  background-color: var(--bg-app);
+}
+
+/* Bottom Nav Mobile */
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 76px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding-bottom: env(safe-area-inset-bottom, 10px);
+  z-index: 1000;
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.nav-tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.nav-tab-item.active {
+  color: var(--mint);
+  font-weight: 700;
+}
+
+.nav-tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  width: 16px;
+  height: 3px;
+  background: var(--mint);
+  border-radius: 4px;
+}
+
+/* ─── RESPONSIVE BREAKPOINTS ──────────────────────────────────────────────── */
+.desktop-only { display: none !important; }
+.mobile-only { display: block !important; }
+.mobile-only-flex { display: flex !important; }
+
+@media (min-width: 768px) {
+  .desktop-only { display: block !important; }
+  .desktop-only-flex { display: flex !important; }
+  .mobile-only { display: none !important; }
+  .mobile-only-flex { display: none !important; }
+  
+  .hub-grid {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 28px;
+  }
+  
+  .layout-container {
+    padding-bottom: 0;
+  }
+  
+  .layout-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 260px;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-light);
+    padding: 24px 16px;
+    gap: 8px;
+  }
+  
+  .layout-main-content {
+    padding: 36px 40px;
+  }
+  
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* ─── SCROLLBAR MODERNE ───────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

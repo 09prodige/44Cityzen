@@ -1,0 +1,30 @@
+# Environment & Credentials (CRITIQUE : Ne jamais committer)
+.env
+*.env
+.env.*
+.streamlit/secrets.toml
+
+# Node & Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Python & Virtual Environment
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Agent & Logs
+.agents/
+.system_generated/
