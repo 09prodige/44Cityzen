@@ -8,7 +8,9 @@ from src.ml.user_profiler import compute_psychological_portrait, save_user_profi
 from dotenv import load_dotenv
 
 load_dotenv()
-PORT = 5000
+# Render injecte la variable PORT automatiquement (en prod)
+# En local, on garde 5000 par défaut
+PORT = int(os.environ.get('PORT', 5000))
 
 # Initialisation du client Groq pour l'IA générative (LLM)
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
@@ -491,7 +493,8 @@ class APIHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"error": "Endpoint POST introuvable"}).encode('utf-8'))
 
 def run_server():
-    server_address = ('', PORT)
+    # Bind sur 0.0.0.0 pour que Render puisse router le trafic entrant
+    server_address = ('0.0.0.0', PORT)
     httpd = HTTPServer(server_address, APIHandler)
     print(f"[SERVER] Serveur API Python 44Cityzen lancé sur le port {PORT}...")
     httpd.serve_forever()
