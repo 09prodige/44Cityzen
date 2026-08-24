@@ -34,9 +34,9 @@ export default function SearchPage({ user }) {
     try {
       const payload = {
         query: searchQuery,
-        user_tags: user ? user.tags_preferences : [],
+        user_tags: user ? (user.tags_preferences || []) : [],
         type_filter: activeCategory === 'TOUS' ? null : activeCategory,
-        ville: cityFilter || null,
+        ville: cityFilter || user?.ville_residence || user?.commune || null,
         top_n: viewMode === 'map' ? 50 : 12,
         page: viewMode === 'map' ? 1 : page,
         sort_by: sortBy
@@ -65,7 +65,7 @@ export default function SearchPage({ user }) {
       fetchRecommendations();
     }, 250);
     return () => clearTimeout(timeout);
-  }, [activeCategory, searchQuery, page, sortBy, viewMode, cityFilter]);
+  }, [activeCategory, searchQuery, page, sortBy, viewMode, cityFilter, user]);
 
   const handleCategoryChange = (catId) => { setActiveCategory(catId); setPage(1); };
   const handleSearchChange = (e) => { setSearchQuery(e.target.value); setPage(1); };
@@ -213,14 +213,20 @@ export default function SearchPage({ user }) {
 
       {/* Contenu : Grille ou Carte */}
       {loading ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
-          {[1, 2, 3, 4, 5, 6].map(n => (
-            <div key={n} style={{ background: '#FFFFFF', borderRadius: 'var(--radius-xl)', padding: '16px', border: '1px solid var(--border-light)' }}>
-              <div className="shimmer" style={{ height: '200px', width: '100%', marginBottom: '16px' }} />
-              <div className="shimmer" style={{ height: '22px', width: '70%', marginBottom: '10px' }} />
-              <div className="shimmer" style={{ height: '14px', width: '90%', marginBottom: '6px' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '380px', width: '100%' }}>
+          <div className="sparkle-loader">
+            <div className="sparkle-logo-wrap">
+              <div className="sparkle-halo" />
+              <img src="/logo (2).png" alt="Recherche IA" className="sparkle-img" />
             </div>
-          ))}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--mint)', fontWeight: 800, fontSize: '1.05rem', marginBottom: '6px' }}>
+              <Sparkles size={20} className="spin-slow" color="var(--yellow-nantes)" />
+              <span>Exploration des offres en cours...</span>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: 0, textAlign: 'center' }}>
+              Filtrage sémantique et calcul du score de similarité
+            </p>
+          </div>
         </div>
       ) : offres.length > 0 ? (
         <>

@@ -233,52 +233,90 @@ if page == "📋 0. Sources & Méthodologie":
 
     # --- FEATURES X ---
     st.subheader("3. Construction des features d'entrée (X)")
+    st.markdown("""
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
+            <b style="color:#008A3B;">⚙️ Phase ENTRAÎNEMENT (hors-ligne, figée)</b><br>
+            <span style="color:#4A5568;font-size:0.85rem;">X = [C ∈ {0,1}, T ∈ {0,1}, TF-IDF offre (1 000 dims)]<br>Snapshot figé — <b>22 août 2026 · 367 offres · 8 000 interactions</b></span>
+        </div>
+        <div style="background:#FFF8DC;padding:14px;border-radius:10px;border-left:4px solid #FFD100;">
+            <b style="color:#9B7800;">🚀 Phase INFÉRENCE (production, dynamique)</b><br>
+            <span style="color:#4A5568;font-size:0.85rem;">Score hybride : <b>65% Ridge(X) + 35% cosinus sémantique</b><br>Le cosinus différencie les offres au sein d'un même groupe de score Ridge.</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     feat_df = pd.DataFrame({
-        "Feature": ["user_city_match", "user_tag_match", "TF-IDF[0..999]"],
-        "Type":    ["Binaire (0/1)",  "Binaire (0/1)",  "Float (1000 dimensions)"],
-        "Source":  ["Simulation comportementale", "Simulation comportementale", "Contenu textuel de l'offre (TF-IDF sur type_offre + nom + description + categorie + ville)"],
+        "Feature": ["user_city_match (C)", "user_tag_match (T)", "TF-IDF[0..999]", "cosine_similarity (inférence)"],
+        "Type":    ["Binaire {0,1}",  "Binaire {0,1}",  "Float · 1 000 dims", "Float [0,1] · post-processing"],
+        "Présence":["Train ✅ Prod ✅", "Train ✅ Prod ✅", "Train ✅ Prod ✅", "Train ❌ Prod ✅"],
         "Rôle":    [
-            "L'utilisateur est-il dans la même ville que l'offre ?",
-            "Les préférences (tags du profil) correspondent-elles au contenu ?",
-            "Représentation sémantique vectorisée du contenu de l'offre"
+            "Correspondance géographique (même ville que l'offre)",
+            "Correspondance thématique binaire (tag profil dans contenu)",
+            "Représentation sémantique vectorisée du contenu de l'offre",
+            "Pertinence sémantique fine entre requête utilisateur et offre (min-max normalisé)"
         ]
     })
     st.dataframe(feat_df, use_container_width=True, hide_index=True)
-    st.info("**Note** : Le TF-IDF est ajusté (fit) uniquement sur le jeu d'entraînement, puis appliqué (transform) sur le test. Cela garantit l'absence de fuite de données.")
+    st.info("**Intégrité méthodologique** : C et T restent **binaires en entrée du modèle Ridge** — la formule d'entraînement est intacte. Le score cosinus est ajouté **uniquement à la sortie** (post-processing) pour affiner le classement sans altérer les poids θ appris.")
 
     st.markdown("<br>", unsafe_allow_html=True)
 
     # --- CONSTRUCTION DU SCORE Y ---
-    st.subheader("4. Construction de la cible synthétique (Y)")
-    st.markdown("""
-    <div style="background:#fff;border-radius:16px;padding:20px;border:1px solid #e2e8f0;">
-        <p style="color:#4A5568;margin:0 0 15px 0;">En l'absence d'historique d'interactions utilisateurs réels, la cible <b>Y (score synthétique de pertinence)</b> est générée par des <b>règles métier documentées</b> + un bruit gaussien $\\epsilon \\sim \\mathcal{N}(0, \\sigma^2)$ avec $\\sigma = 0.5$ :</p>
-        <p style="text-align:center;font-size:1.1rem;font-weight:700;color:#008A3B;background:#EBF8F0;padding:10px;border-radius:8px;">
-            $$Y = \\text{clip}\\Big(2.0 + 1.0 \\cdot C + 1.5 \\cdot T + \\epsilon,\\ 1.0,\\ 5.0\\Big)$$
-        </p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
-            <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
-                <b style="color:#008A3B;">Score de base</b><br>
-                <span style="color:#4A5568;font-size:0.9rem;">$Y_{\\text{base}} = 2.0$ (point de départ neutre)</span>
-            </div>
-            <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
-                <b style="color:#008A3B;">+1.0 si ville correspondante ($C=1$)</b><br>
-                <span style="color:#4A5568;font-size:0.9rem;">user_city_match = 1 → proximité géographique</span>
-            </div>
-            <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
-                <b style="color:#008A3B;">+1.5 si tags correspondants ($T=1$)</b><br>
-                <span style="color:#4A5568;font-size:0.9rem;">user_tag_match = 1 → affinité thématique</span>
-            </div>
-            <div style="background:#FFF8DC;padding:14px;border-radius:10px;border-left:4px solid #FFD100;">
-                <b style="color:#9B7800;">+ bruit $\\epsilon \\sim \\mathcal{N}(0, 0.5^2)$</b><br>
-                <span style="color:#4A5568;font-size:0.9rem;">Écart-type $\\sigma = 0.5$ (variabilité stochastique)</span>
+    st.subheader("4. Formule d'entraînement (Y) et score d'inférence hybride")
+
+    tab_train, tab_inf = st.tabs(["⚙️ Formule d'entraînement (figée)", "🚀 Score d'inférence (production)"])
+
+    with tab_train:
+        st.markdown("""
+        <div style="background:#fff;border-radius:16px;padding:20px;border:1px solid #e2e8f0;">
+            <p style="color:#4A5568;margin:0 0 15px 0;">En l'absence d'historique d'interactions réels, la cible <b>Y</b> est générée par des règles métier + bruit gaussien.
+            Cette formule est <b>figée au 22 août 2026</b> (snapshot) et ne change pas.</p>
+            <p style="text-align:center;font-size:1.1rem;font-weight:700;color:#008A3B;background:#EBF8F0;padding:10px;border-radius:8px;">
+                $$Y = \\text{clip}\\Big(2.0 + 1.0 \\cdot C + 1.5 \\cdot T + \\epsilon,\\ 1.0,\\ 5.0\\Big) \\quad C,T \\in \\{0,1\\}$$
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+                <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
+                    <b style="color:#008A3B;">Score de base = 2.0</b><br>
+                    <span style="color:#4A5568;font-size:0.9rem;">Point de départ neutre (½ de la plage [1,5])</span>
+                </div>
+                <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
+                    <b style="color:#008A3B;">+1.0 si $C=1$ (même ville)</b><br>
+                    <span style="color:#4A5568;font-size:0.9rem;">Bonus de proximité géographique</span>
+                </div>
+                <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
+                    <b style="color:#008A3B;">+1.5 si $T=1$ (tag correspond)</b><br>
+                    <span style="color:#4A5568;font-size:0.9rem;">Bonus d'affinité thématique (poids > géo)</span>
+                </div>
+                <div style="background:#FFF8DC;padding:14px;border-radius:10px;border-left:4px solid #FFD100;">
+                    <b style="color:#9B7800;">$\\epsilon \\sim \\mathcal{N}(0,\\, 0.5^2)$</b><br>
+                    <span style="color:#4A5568;font-size:0.9rem;">Bruit stochastique — variabilité réaliste</span>
+                </div>
             </div>
         </div>
-        <p style="color:#4A5568;margin:15px 0 0 0;font-size:0.9rem;">
-            <b>Rôle :</b> $Y$ sert uniquement à <b>entraîner et comparer les modèles hors-ligne</b>. En production, le modèle prédit $\\hat{Y} = f_\\theta(X)$ à partir des signaux $X$ du citoyen.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+        """, unsafe_allow_html=True)
+
+    with tab_inf:
+        st.markdown("""
+        <div style="background:#fff;border-radius:16px;padding:20px;border:1px solid #e2e8f0;">
+            <p style="color:#4A5568;margin:0 0 15px 0;">En production, le score affiché est un <b>score hybride</b> combinant la prédiction Ridge (fidèle à la formule d'entraînement) et la similarité cosinus sémantique (post-processing dynamique).</p>
+            <p style="text-align:center;font-size:1.05rem;font-weight:700;color:#002B18;background:#EBF8F0;padding:12px;border-radius:8px;">
+                $$\\text{Score}_{\\text{affiché}} = 0.65 \\times \\underbrace{\\frac{\\hat{Y}_{\\text{Ridge}} - 1}{4}}_{\\text{Ridge normalisé ∈ [0,1]}} + 0.35 \\times \\underbrace{\\text{cosine}_{\\text{norm}}}_{\\text{min-max ∈ [0,1]}}$$
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+                <div style="background:#EBF8F0;padding:14px;border-radius:10px;border-left:4px solid #008A3B;">
+                    <b style="color:#008A3B;">Ridge (65%) — Géo + Thème</b><br>
+                    <span style="color:#4A5568;font-size:0.85rem;">Capture la pertinence géographique ($C$) et thématique binaire ($T$). <b>Poids θ figés à l'entraînement.</b></span>
+                </div>
+                <div style="background:#FFF8DC;padding:14px;border-radius:10px;border-left:4px solid #FFD100;">
+                    <b style="color:#9B7800;">Cosinus sémantique (35%) — Différenciation fine</b><br>
+                    <span style="color:#4A5568;font-size:0.85rem;">Similarité cosinus normalisée min-max entre requête utilisateur et contenu de l'offre. Amplifie les écarts au sein d'un groupe à score Ridge identique.</span>
+                </div>
+            </div>
+            <p style="color:#4A5568;margin:15px 0 0 0;font-size:0.85rem;">
+                <b>Exemple :</b> Deux profils différents à Nantes obtiennent tous deux $C=0$ (hors Nantes). Sans le cosinus, 90% des offres seraient à $\\hat{Y}=3.5$ (62.5%). Avec le cosinus, les offres thématiquement proches du profil remontent, les autres descendent.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
 
@@ -579,20 +617,22 @@ elif page == "🎓 C. Preuves : Produit & Bilan":
     
     st.subheader("1. Architecture Applicative (Chat & Recommandation)")
     st.markdown("""
-    ```text
-    Requête Utilisateur ("Je cherche un musée à Nantes ce week-end")
-              ↓
-    Module NLP (Intent Parser)
-              ↓
-    Extraction: {hub: CULTURE, ville: Nantes, moment: week-end}
-              ↓
-    Mise à jour du Profil Utilisateur
-              ↓
-    Moteur Ridge (Génération de scores 1-5)
-              ↓
-    Top-K Résultats → Carte Interactive Folium
-    ```
-    """)
+    <div style="background:#fff;border-radius:16px;padding:20px;border:1px solid #e2e8f0;font-family:monospace;font-size:0.85rem;color:#2D3748;">
+        <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="background:#EBF8F0;padding:10px 16px;border-radius:8px;border-left:4px solid #008A3B;"><b>💬 Requête utilisateur</b> — &laquo; Je cherche un musée à Nantes ce week-end &raquo;</div>
+            <div style="text-align:center;color:#008A3B;font-size:1.2rem;">↓</div>
+            <div style="background:#EBF8F0;padding:10px 16px;border-radius:8px;border-left:4px solid #008A3B;"><b>🧠 Intent Parser (NLP déterministe)</b> — extraction : {hub: CULTURE, ville: Nantes, moment: week-end}</div>
+            <div style="text-align:center;color:#008A3B;font-size:1.2rem;">↓</div>
+            <div style="background:#EBF8F0;padding:10px 16px;border-radius:8px;border-left:4px solid #008A3B;"><b>👤 Profil utilisateur mis à jour</b> — tags_preferences enrichis en session</div>
+            <div style="text-align:center;color:#008A3B;font-size:1.2rem;">↓</div>
+            <div style="background:#002B18;padding:10px 16px;border-radius:8px;color:#FFD100;"><b>⚙️ Ridge Regression</b> — X = [C ∈ {0,1}, T ∈ {0,1}, TF-IDF(offre)] → Ŷ ∈ [1, 5]</div>
+            <div style="text-align:center;color:#008A3B;font-size:1.2rem;">↓</div>
+            <div style="background:#FFF8DC;padding:10px 16px;border-radius:8px;border-left:4px solid #FFD100;"><b>📐 Score hybride</b> — 65% × Ridge normalisé + 35% × cosine sémantique (min-max)</div>
+            <div style="text-align:center;color:#008A3B;font-size:1.2rem;">↓</div>
+            <div style="background:#008A3B;padding:10px 16px;border-radius:8px;color:#fff;"><b>🏆 Top-K résultats</b> — triés par score hybride · Carte Folium interactive</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     
     st.subheader("2. Tableau Objectifs vs Résultats (KPIs)")
     kpi_df = pd.DataFrame({

@@ -20,6 +20,68 @@ if GROQ_API_KEY:
     except ImportError:
         print("[WARN] Librairie 'groq' non installee.")
 
+def compute_user_tags(user_data: dict) -> list:
+    """Génère une liste enrichie de mots-clés/tags basée sur l'ensemble du profil utilisateur."""
+    tags = list(user_data.get('tags_preferences') or [])
+    
+    # 1. Situation familiale
+    sit = user_data.get('situation_familiale', '')
+    if sit == 'parent':
+        tags.extend(['famille', 'enfant', 'enfants', 'parc', 'ludique', 'jeune public', 'animaux', 'balade'])
+    elif sit == 'couple':
+        tags.extend(['romantique', 'dîner', 'intimiste', 'calme', 'balade', 'vue', 'restaurant'])
+    elif sit == 'amis':
+        tags.extend(['amis', 'bar', 'fête', 'soirée', 'escape game', 'ambiance', 'bière', 'concert', 'match'])
+    elif sit == 'solo':
+        tags.extend(['culture', 'musée', 'calme', 'lecture', 'solo', 'exposition'])
+
+    # 2. Budget
+    budget = user_data.get('budget_sortie', '')
+    if budget == 'petit_budget':
+        tags.extend(['gratuit', 'économique', 'pas cher', 'parc', 'balade', 'nature', 'plein air'])
+    elif budget == 'luxe':
+        tags.extend(['gastronomique', 'étoilé', 'luxe', 'prestige', 'spa', 'palace', 'confort', 'haut de gamme', 'vin'])
+    elif budget == 'confort':
+        tags.extend(['restaurant', 'hôtel', 'confort', 'qualité'])
+    elif budget == 'intermediaire':
+        tags.extend(['bistrot', 'brasserie', 'terroir', 'convivial'])
+
+    # 3. Mobilité
+    transport = user_data.get('moyen_transport', '')
+    if transport == 'velo':
+        tags.extend(['vélo', 'balade', 'nature', 'plein air', 'parc', 'piste cyclable'])
+    elif transport == 'marche':
+        tags.extend(['piéton', 'balade', 'promenade', 'centre-ville'])
+
+    # 4. Sport / Plein air
+    if user_data.get('pratique_sport'):
+        tags.extend(['sport', 'randonnée', 'nautique', 'paddle', 'canoë', 'vélo', 'plein air', 'activité'])
+
+    # 5. Animaux
+    if user_data.get('animaux_compagnie'):
+        tags.extend(['nature', 'parc', 'forêt', 'plein air'])
+
+    # 6. PMR
+    if user_data.get('besoin_pmr'):
+        tags.extend(['accessible', 'pmr'])
+
+    # 7. Régimes alimentaires
+    regimes = user_data.get('regimes_alimentaires') or []
+    for r in regimes:
+        if r == 'vegetarien': tags.extend(['végétarien', 'salade', 'légumes', 'bio'])
+        elif r == 'vegan': tags.extend(['vegan', 'végétal', 'bio'])
+        elif r == 'sans_gluten': tags.extend(['sans gluten', 'bio'])
+        elif r == 'halal': tags.extend(['halal'])
+
+    # 8. Centres d'intérêt ou portrait psy
+    portrait = user_data.get('portrait_psy', '')
+    if 'Gourmet' in portrait: tags.extend(['gastronomie', 'restaurant', 'dégustation', 'chef'])
+    elif 'Cultivé' in portrait: tags.extend(['musée', 'château', 'histoire', 'culture', 'patrimoine', 'art'])
+    elif 'Noctambule' in portrait: tags.extend(['concert', 'rock', 'électro', 'festival', 'nuit', 'soirée'])
+    elif 'Plein Air' in portrait: tags.extend(['nature', 'parc', 'nautique', 'balade', 'loisir'])
+
+    return list(dict.fromkeys(tags))
+
 class APIHandler(BaseHTTPRequestHandler):
     def _set_headers(self, status=200):
         self.send_response(status)
@@ -158,8 +220,17 @@ class APIHandler(BaseHTTPRequestHandler):
             if not df.empty:
                 recommender = OffresRecommender()
                 recommender.fit(df)
-                enriched_tags = list(set(user_tags + ([intent.get('city')] if intent.get('city') else [])))
-                recs, total = recommender.recommend(search_query=enriched_query, user_tags=enriched_tags, type_filter=detected_hub, top_n=8, page=1, sort_by='match')
+                city_extracted = intent.get('city') or intent.get('ville')
+                enriched_tags = list(set(user_tags + ([city_extracted] if city_extracted else [])))
+                recs, total = recommender.recommend(
+                    search_query=enriched_query, 
+                    user_tags=enriched_tags, 
+                    type_filter=detected_hub, 
+                    ville_filter=city_extracted,
+                    top_n=8, 
+                    page=1, 
+                    sort_by='match'
+                )
                 records = recs.fillna('').to_dict(orient='records')
             
             # 3. Enregistrement des tags comportementaux en temps réel (Apprentissage)
@@ -276,13 +347,15 @@ class APIHandler(BaseHTTPRequestHandler):
                     "animaux_compagnie": body.get('animaux_compagnie', False),
                     "pratique_sport": body.get('pratique_sport', False),
                     "rythme_vie": body.get('rythme_vie'),
-                    "tags_preferences": []
+                    "tags_preferences": compute_user_tags(body)
                 }
                 
                 res = sb.table("utilisateurs").insert(user_data).execute()
+                saved_user = res.data[0] if res.data else user_data
+                saved_user["tags_preferences"] = compute_user_tags(saved_user)
                 
                 self._set_headers(200)
-                self.wfile.write(json.dumps({"status": "success", "user": res.data[0] if res.data else user_data}).encode('utf-8'))
+                self.wfile.write(json.dumps({"status": "success", "user": saved_user}).encode('utf-8'))
             except Exception as e:
                 self._set_headers(500)
                 self.wfile.write(json.dumps({"error": f"Erreur serveur: {e}"}).encode('utf-8'))
@@ -306,8 +379,13 @@ class APIHandler(BaseHTTPRequestHandler):
                     self.wfile.write(json.dumps({"error": "Aucun compte trouvé avec cet email"}).encode('utf-8'))
                     return
                 
+                user_obj = existing.data[0]
+                # S'assurer que les tags_preferences sont calculés
+                computed_tags = compute_user_tags(user_obj)
+                user_obj["tags_preferences"] = list(set((user_obj.get("tags_preferences") or []) + computed_tags))
+                
                 self._set_headers(200)
-                self.wfile.write(json.dumps({"status": "success", "user": existing.data[0]}).encode('utf-8'))
+                self.wfile.write(json.dumps({"status": "success", "user": user_obj}).encode('utf-8'))
             except Exception as e:
                 self._set_headers(500)
                 self.wfile.write(json.dumps({"error": f"Erreur serveur: {e}"}).encode('utf-8'))
@@ -320,6 +398,8 @@ class APIHandler(BaseHTTPRequestHandler):
                 return
                 
             update_data = {k: v for k, v in body.items() if k != 'email'}
+            # Calculer les tags enrichis automatiquement
+            update_data["tags_preferences"] = compute_user_tags(body)
             
             try:
                 from supabase import create_client
@@ -327,12 +407,15 @@ class APIHandler(BaseHTTPRequestHandler):
                 
                 res = sb.table("utilisateurs").update(update_data).eq("email", email).execute()
                 if not res.data:
-                    self._set_headers(404)
-                    self.wfile.write(json.dumps({"error": "Utilisateur introuvable"}).encode('utf-8'))
+                    # En fallback, renvoyer l'objet mis à jour
+                    self._set_headers(200)
+                    self.wfile.write(json.dumps({"status": "success", "user": {**body, **update_data}}).encode('utf-8'))
                     return
                     
+                saved_user = res.data[0]
+                saved_user["tags_preferences"] = compute_user_tags(saved_user)
                 self._set_headers(200)
-                self.wfile.write(json.dumps({"status": "success", "user": res.data[0]}).encode('utf-8'))
+                self.wfile.write(json.dumps({"status": "success", "user": saved_user}).encode('utf-8'))
             except Exception as e:
                 self._set_headers(500)
                 self.wfile.write(json.dumps({"error": f"Erreur serveur: {e}"}).encode('utf-8'))

@@ -100,35 +100,69 @@ class OffresRecommender:
         df_results = self.df.copy()
         
         if not combined_query.strip() and not ville_filter:
-            # Sans requête et sans filtre
+            # Sans requête et sans filtre : scores nuls, tri alphabétique
             df_results['similarity_score'] = 0.0
         else:
             if self.is_supervised:
-                # Création des features utilisateur (Cold-Start format)
+                # ─── Features utilisateur (fidèles à la formule d'entraînement) ───
+                # C ∈ {0,1} : correspondance géographique
                 user_city_match = np.zeros(len(df_results))
-                user_tag_match = np.zeros(len(df_results))
-                
                 if ville_filter:
-                    user_city_match = df_results['ville'].str.contains(ville_filter, case=False, na=False).astype(int).values
-                
+                    user_city_match = df_results['ville'].str.contains(
+                        ville_filter, case=False, na=False
+                    ).astype(int).values
+
+                # T ∈ {0,1} : correspondance thématique (stricte si tags, permissive sinon)
+                user_tag_match = np.zeros(len(df_results))
                 if combined_query.strip():
-                    words = combined_query.lower().split()
-                    # On vérifie si un des mots clés matche avec le contenu
-                    has_match = df_results['content'].apply(lambda x: any(w in str(x).lower() for w in words)).astype(int).values
-                    user_tag_match = has_match
-                    
+                    if user_tags:
+                        # ── Mode Profil : match si AU MOINS UN tag spécifique du profil
+                        #    est présent dans le contenu (les tags sont des mots métier précis)
+                        tags_lower = [t.lower() for t in user_tags]
+                        user_tag_match = df_results['content'].apply(
+                            lambda x: int(any(tag in str(x).lower() for tag in tags_lower))
+                        ).values
+                    else:
+                        # ── Mode Recherche libre : match si un mot de la requête est présent
+                        words = combined_query.lower().split()
+                        user_tag_match = df_results['content'].apply(
+                            lambda x: int(any(w in str(x).lower() for w in words))
+                        ).values
+
+                # ─── Score Ridge (fidèle à la formule d'entraînement) ───
+                # X = [C ∈ {0,1}, T ∈ {0,1}, TF-IDF statique de l'offre]
+                # Identique à la distribution d'entraînement → poids θ valides
                 X_user = np.vstack((user_city_match, user_tag_match)).T
                 X = np.hstack((X_user, self.X_text))
-                
-                # Prédiction avec le modèle Supervisé (Ridge) : Note de 1 à 5
+
                 preds = self.supervised_model.predict(X)
-                
-                # Normalisation de la note [1, 5] vers un score [0, 1] pour l'affichage
-                similarity_scores = (preds - 1.0) / 4.0
+                ridge_scores = (preds - 1.0) / 4.0          # normalisation [0, 1]
+                ridge_scores = np.clip(ridge_scores, 0, 1)
+
+                # ─── Score cosinus sémantique (post-processing pur) ───
+                # Mesure la pertinence thématique entre le profil utilisateur
+                # et le contenu de chaque offre, indépendamment du modèle.
+                query_vec = self.vectorizer.transform([combined_query])
+                cosine_raw = cosine_similarity(query_vec, self.X_text).flatten()
+
+                # Normalisation min-max : amplifie les écarts entre offres
+                c_min, c_max = cosine_raw.min(), cosine_raw.max()
+                if c_max > c_min:
+                    cosine_norm = (cosine_raw - c_min) / (c_max - c_min)
+                else:
+                    cosine_norm = np.zeros_like(cosine_raw)
+
+                # ─── Score hybride : 65 % Ridge + 35 % cosinus ───
+                # Le Ridge capture la pertinence géographique (C) et thématique binaire (T).
+                # Le cosinus sémantique différencie les offres à l'intérieur d'un même
+                # groupe de score Ridge (ex : tous les événements de Nantes à C=0, T=1).
+                ALPHA = 0.65  # part du modèle supervisé (géo + tag)
+                BETA  = 0.35  # part sémantique (différenciation fine)
+                similarity_scores = ALPHA * ridge_scores + BETA * cosine_norm
                 similarity_scores = np.clip(similarity_scores, 0, 1)
                 df_results['similarity_score'] = similarity_scores
             else:
-                # Fallback : Calcul Non-supervisé TF-IDF
+                # Fallback : Calcul Non-supervisé TF-IDF (similarité cosinus pure)
                 query_vec = self.vectorizer.transform([combined_query])
                 similarity_scores = cosine_similarity(query_vec, self.tfidf_matrix).flatten()
                 df_results['similarity_score'] = similarity_scores
